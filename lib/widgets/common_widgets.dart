@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -225,3 +226,64 @@ class PrimaryButton extends StatelessWidget {
 }
 
 final RegExp emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+/// Open a screen and remove all old screens (Back will not return to the old ones).
+void goToAndClear(BuildContext context, Widget screen) {
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => screen),
+    (route) => false,
+  );
+}
+
+/// Turn Firebase error codes into simple sentences.
+String authMessage(FirebaseAuthException e) {
+  switch (e.code) {
+    case 'invalid-credential':
+    case 'wrong-password':
+    case 'user-not-found':
+    case 'invalid-email':
+      return 'Incorrect email or password';
+    case 'email-already-in-use':
+      return 'This email is already in use';
+    case 'weak-password':
+      return AppStrings.errPassword;
+    case 'network-request-failed':
+      return 'No internet connection';
+    default:
+      return e.message ?? 'Something went wrong';
+  }
+}
+
+/// Loads a picture from a URL; shows a cart icon while loading or on error.
+class ProductImage extends StatelessWidget {
+  final String url;
+  final double height;
+  final double radius;
+  const ProductImage(
+      {super.key, required this.url, required this.height, this.radius = 14});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget placeholder() => Container(
+          height: height,
+          width: double.infinity,
+          color: AppColors.field,
+          child: const Icon(Icons.shopping_cart_outlined,
+              color: Color(0xFF9DBBE3), size: 36),
+        );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: url.isEmpty
+          ? placeholder()
+          : Image.network(
+              url,
+              height: height,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (c, child, progress) =>
+                  progress == null ? child : placeholder(),
+              errorBuilder: (c, e, s) => placeholder(),
+            ),
+    );
+  }
+}

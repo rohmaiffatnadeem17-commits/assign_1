@@ -14,7 +14,7 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -31,57 +31,43 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _signUp() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
-
-    final name = _name.text.trim();
-    final email = _email.text.trim();
-
     try {
-      // 1) create the user in Firebase Authentication
+      // 1. create the account in Firebase Authentication
       final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
+        email: _email.text.trim(),
         password: _password.text,
       );
-
-      // 2) save the profile in Firestore at users/{uid}
+      // 2. save the profile in Firestore at users/{uid}
       await FirebaseFirestore.instance
           .collection('users')
           .doc(cred.user!.uid)
           .set({
-        'name': name,
-        'email': email,
+        'name': _name.text.trim(),
+        'email': _email.text.trim(),
         'createdAt': FieldValue.serverTimestamp(),
       });
-
       if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const ProductListScreen()),
-        (route) => false,
-      );
-    } on FirebaseException catch (e) {
-      // covers FirebaseAuthException too
-      _showError(e.message ?? 'Sign up failed. Please try again.');
+      goToAndClear(context, const ProductListScreen());
+    } on FirebaseAuthException catch (e) {
+      if (mounted) showMessage(context, authMessage(e));
     } catch (e) {
-      _showError('Something went wrong: $e');
+      if (mounted) showMessage(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-  }
-
-  void _showError(String message) {
-    if (!mounted) return;
-    setState(() => _loading = false);
-    showMessage(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Create account',
-      subtitle: 'Join ShopEase in a few seconds',
+      subtitle: 'Join ShopEase in a minute',
       child: Form(
-        key: _formKey,
+        key: _form,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppTextField(
               controller: _name,
@@ -96,9 +82,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               label: 'Email',
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
-              validator: (v) => emailRegex.hasMatch((v ?? '').trim())
-                  ? null
-                  : AppStrings.errEmail,
+              validator: (v) =>
+                  emailRegex.hasMatch((v ?? '').trim()) ? null : AppStrings.errEmail,
             ),
             const SizedBox(height: 16),
             AppTextField(
@@ -116,25 +101,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
               icon: Icons.lock_reset_rounded,
               isPassword: true,
               textInputAction: TextInputAction.done,
-              validator: (v) =>
-                  v == _password.text ? null : AppStrings.errMatch,
+              validator: (v) => v == _password.text ? null : AppStrings.errMatch,
             ),
             const SizedBox(height: 24),
             PrimaryButton(
                 label: 'Sign up', loading: _loading, onPressed: _signUp),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Have an account?',
-                    style: TextStyle(color: Colors.grey.shade600)),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Log in',
-                      style: TextStyle(
-                          color: AppColors.navy, fontWeight: FontWeight.w800)),
-                ),
-              ],
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton(
+                onPressed: () => Navigator.pop(context), // back to login
+                child: const Text('Have an account? Log in'),
+              ),
             ),
           ],
         ),

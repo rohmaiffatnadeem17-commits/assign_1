@@ -167,10 +167,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 8),
               Text(
                 '${_cartDocs.length} items · Total: Rs ${_subtotal + _delivery}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.navy),
+                    color: AppColors.title(context)),
               ),
               const SizedBox(height: 20),
               PrimaryButton(

@@ -84,10 +84,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ProductImage(url: p.imageUrl, height: 260, radius: 20),
                   const SizedBox(height: 16),
                   Text(p.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.navy)),
+                          color: AppColors.title(context))),
                   const SizedBox(height: 4),
                   Text('Rs ${p.price}',
                       style: const TextStyle(
@@ -99,7 +99,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     p.stock < 5
                         ? 'Only ${p.stock} left · ${p.category}'
                         : p.category,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: Colors.grey.shade500),
                   ),
                   const SizedBox(height: 12),
                   Text(p.description, style: const TextStyle(height: 1.4)),

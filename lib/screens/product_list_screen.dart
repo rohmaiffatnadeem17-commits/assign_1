@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/order_notifier.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'cart_screen.dart';
@@ -35,6 +36,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
       return;
     }
     _loadName(user.uid);
+    OrderNotifier.askPermission(); // Android 13+: asks once
   }
 
   Future<void> _loadName(String uid) async {

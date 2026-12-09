@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
+import 'services/order_notifier.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -10,6 +11,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await ThemeController.load(); // apply the saved dark mode when the app starts
+  await OrderNotifier.init(); // notification channel
   runApp(const ShopEaseApp());
 }
 

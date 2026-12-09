@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/order_notifier.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'product_list_screen.dart';
@@ -104,6 +105,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
       await batch.commit();
 
+      OrderNotifier.show(orderRef.id); // NEW: notification
       if (!mounted) return;
       showMessage(context, 'Order placed! ID: ${orderRef.id}');
       goToAndClear(context, const ProductListScreen());

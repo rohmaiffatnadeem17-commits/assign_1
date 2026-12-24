@@ -57,7 +57,7 @@ class CartScreen extends StatelessWidget {
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.card(context),
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Row(
@@ -83,11 +83,12 @@ class CartScreen extends StatelessWidget {
                                               fontWeight: FontWeight.w700)),
                                       GestureDetector(
                                         onTap: () => cartRef.doc(c.id).delete(),
-                                        child: const Padding(
-                                          padding: EdgeInsets.only(top: 4),
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(top: 4),
                                           child: Text('Remove',
                                               style: TextStyle(
-                                                  color: AppColors.navy)),
+                                                  color:
+                                                      AppColors.title(context))),
                                         ),
                                       ),
                                     ],
@@ -123,9 +124,10 @@ class CartScreen extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                decoration: BoxDecoration(
+                  color: AppColors.card(context),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -137,10 +139,10 @@ class CartScreen extends StatelessWidget {
                           ? 'Delivery: Free'
                           : 'Delivery: Rs $delivery'),
                       Text('Total: Rs ${subtotal + delivery}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.navy)),
+                              color: AppColors.title(context))),
                       const SizedBox(height: 12),
                       PrimaryButton(
                         label: 'Checkout',

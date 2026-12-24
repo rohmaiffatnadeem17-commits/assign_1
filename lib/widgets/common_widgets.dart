@@ -97,10 +97,10 @@ class AuthScaffold extends StatelessWidget {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(36)),
+                  decoration: BoxDecoration(
+                    color: AppColors.card(context),
+                    borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(36)),
                   ),
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
@@ -111,10 +111,10 @@ class AuthScaffold extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
+                            color: AppColors.title(context),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -178,7 +178,8 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       decoration: InputDecoration(
         labelText: widget.label,
-        prefixIcon: Icon(widget.icon, color: AppColors.navy),
+        prefixIcon:
+            Icon(widget.icon, color: Theme.of(context).colorScheme.primary),
         suffixIcon: widget.isPassword
             ? IconButton(
                 icon: Icon(

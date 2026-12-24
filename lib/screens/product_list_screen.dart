@@ -2,13 +2,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../models/product.dart';
+import '../services/order_notifier.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'cart_screen.dart';
+import 'home_tab.dart';
 import 'login_screen.dart';
-import 'product_detail_screen.dart';
+import 'profile_tab.dart';
 
+/// Host screen: keeps the header and the bottom bar, and swaps the tab in the middle.
+/// (Splash, Login and Checkout still open this screen, so they do not change.)
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
 
@@ -18,12 +21,14 @@ class ProductListScreen extends StatefulWidget {
 
 class _ProductListScreenState extends State<ProductListScreen> {
   String _greeting = 'Hi!';
-  late Future<List<Product>> _future;
+  int _index = 0; // selected tab: 0 = Home, 1 = Profile
+
+  // the two tabs (IndexedStack keeps both alive, so a tab does not reload)
+  final List<Widget> _tabs = const [HomeTab(), ProfileTab()];
 
   @override
   void initState() {
     super.initState();
-    _future = _loadProducts();
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       // safety check: not logged in
@@ -31,6 +36,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
       return;
     }
     _loadName(user.uid);
+    OrderNotifier.askPermission(); // Android 13+: asks once
   }
 
   Future<void> _loadName(String uid) async {
@@ -43,14 +49,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
       // keep the default greeting
     }
   }
-
-  // read all products from Firestore
-  Future<List<Product>> _loadProducts() async {
-    final snap = await FirebaseFirestore.instance.collection('products').get();
-    return snap.docs.map(Product.fromDoc).toList();
-  }
-
-  void _retry() => setState(() => _future = _loadProducts());
 
   void _goToLogin() {
     if (!mounted) return;
@@ -125,90 +123,28 @@ class _ProductListScreenState extends State<ProductListScreen> {
             ),
           ),
 
-          // product grid
+          // the selected tab (Home or Profile)
           Expanded(
-            child: FutureBuilder<List<Product>>(
-              future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snap.hasError) {
-                  return Center(
-                    child: TextButton(
-                      onPressed: _retry,
-                      child:
-                          const Text('Could not load products. Tap to retry.'),
-                    ),
-                  );
-                }
-                final products = snap.data ?? [];
-                if (products.isEmpty) {
-                  return const Center(child: Text('No products yet.'));
-                }
-                return GridView.builder(
-                  padding: const EdgeInsets.all(12),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2, // 2 columns
-                    mainAxisExtent: 235,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: products.length,
-                  itemBuilder: (context, i) =>
-                      _ProductCard(product: products[i]),
-                );
-              },
-            ),
+            child: IndexedStack(index: _index, children: _tabs),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProductCard extends StatelessWidget {
-  final Product product;
-  const _ProductCard({required this.product});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => ProductDetailScreen(productId: product.id)),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.navy.withOpacity(0.08),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ProductImage(url: product.imageUrl, height: 130),
-            const SizedBox(height: 8),
-            Text(product.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text('Rs ${product.price}',
-                style: const TextStyle(
-                    color: Color(0xFFE08A00), fontWeight: FontWeight.w700)),
-          ],
-        ),
+      // bottom navigation bar: tapping a tab changes _index
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }

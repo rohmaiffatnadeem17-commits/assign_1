@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/order_notifier.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import 'location_picker_screen.dart';
 import 'product_list_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -19,6 +21,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _address = TextEditingController();
+  PickedAddress? _picked;
 
   final _db = FirebaseFirestore.instance;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _cartDocs = [];
@@ -57,6 +60,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
   }
 
+  Future<void> _pickLocation() async {
+    final result = await Navigator.push<PickedAddress>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(initial: _picked)),
+    );
+    if (result == null || !mounted) return;
+    // clear old text if no address was found, so it cannot mismatch the pin
+    _city.text = result.city;
+    _address.text = result.street;
+    setState(() => _picked = result);
+  }
+
+  // save coordinates only if the text was not changed after picking
+  Map<String, double>? get _coords {
+    final p = _picked;
+    if (p == null ||
+        p.city.trim() != _city.text.trim() ||
+        p.street.trim() != _address.text.trim()) {
+      return null;
+    }
+    return {'lat': p.lat, 'lng': p.lng};
+  }
+
   String? _required(String? v, String msg) =>
       (v ?? '').trim().isEmpty ? msg : null;
 
@@ -87,6 +114,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'phone': _phone.text.trim(),
         'city': _city.text.trim(),
         'street': _address.text.trim(),
+        ...?_coords,
       },
       'paymentMethod': 'COD',
       'status': 'placed',
@@ -104,6 +132,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
       await batch.commit();
 
+      OrderNotifier.show(orderRef.id); // NEW: notification
       if (!mounted) return;
       showMessage(context, 'Order placed! ID: ${orderRef.id}');
       goToAndClear(context, const ProductListScreen());
@@ -146,6 +175,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     : '11 digits starting with 03',
               ),
               const SizedBox(height: 16),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Pick location on map'),
+                onPressed: _pickLocation,
+              ),
+              const SizedBox(height: 16),
               AppTextField(
                 controller: _city,
                 label: 'City',
@@ -167,10 +202,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 8),
               Text(
                 '${_cartDocs.length} items · Total: Rs ${_subtotal + _delivery}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.navy),
+                    color: AppColors.title(context)),
               ),
               const SizedBox(height: 20),
               PrimaryButton(

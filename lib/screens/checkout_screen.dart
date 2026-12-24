@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/order_notifier.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import 'location_picker_screen.dart';
 import 'product_list_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _address = TextEditingController();
+  PickedAddress? _picked;
 
   final _db = FirebaseFirestore.instance;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _cartDocs = [];
@@ -58,6 +60,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
   }
 
+  Future<void> _pickLocation() async {
+    final result = await Navigator.push<PickedAddress>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(initial: _picked)),
+    );
+    if (result == null || !mounted) return;
+    // clear old text if no address was found, so it cannot mismatch the pin
+    _city.text = result.city;
+    _address.text = result.street;
+    setState(() => _picked = result);
+  }
+
+  // save coordinates only if the text was not changed after picking
+  Map<String, double>? get _coords {
+    final p = _picked;
+    if (p == null ||
+        p.city.trim() != _city.text.trim() ||
+        p.street.trim() != _address.text.trim()) {
+      return null;
+    }
+    return {'lat': p.lat, 'lng': p.lng};
+  }
+
   String? _required(String? v, String msg) =>
       (v ?? '').trim().isEmpty ? msg : null;
 
@@ -88,6 +114,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'phone': _phone.text.trim(),
         'city': _city.text.trim(),
         'street': _address.text.trim(),
+        ...?_coords,
       },
       'paymentMethod': 'COD',
       'status': 'placed',
@@ -146,6 +173,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 validator: (v) => RegExp(r'^03\d{9}$').hasMatch((v ?? '').trim())
                     ? null
                     : '11 digits starting with 03',
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Pick location on map'),
+                onPressed: _pickLocation,
               ),
               const SizedBox(height: 16),
               AppTextField(

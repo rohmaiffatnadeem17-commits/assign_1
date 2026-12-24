@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/common_widgets.dart';
+import 'location_picker_screen.dart';
 import 'login_screen.dart';
 
 /// Profile tab: shows the email and lets the user edit name, phone, city, address.
@@ -24,6 +25,7 @@ class _ProfileTabState extends State<ProfileTab> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _address = TextEditingController();
+  PickedAddress? _picked;
 
   DocumentReference<Map<String, dynamic>>? _userRef; // users/{uid}
   String _email = '';
@@ -58,9 +60,37 @@ class _ProfileTabState extends State<ProfileTab> {
       _phone.text = d['phone'] ?? '';
       _city.text = d['city'] ?? '';
       _address.text = d['address'] ?? '';
+      if (d['lat'] is num && d['lng'] is num) {
+        setState(() => _picked = PickedAddress(_city.text, _address.text,
+            (d['lat'] as num).toDouble(), (d['lng'] as num).toDouble()));
+      }
     } catch (_) {
       // leave the form empty if loading fails
     }
+  }
+
+  Future<void> _pickLocation() async {
+    final result = await Navigator.push<PickedAddress>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(initial: _picked)),
+    );
+    if (result == null || !mounted) return;
+    // clear old text if no address was found, so it cannot mismatch the pin
+    _city.text = result.city;
+    _address.text = result.street;
+    setState(() => _picked = result);
+  }
+
+  // save coordinates only if the text was not changed after picking
+  Map<String, double>? get _coords {
+    final p = _picked;
+    if (p == null ||
+        p.city.trim() != _city.text.trim() ||
+        p.street.trim() != _address.text.trim()) {
+      return null;
+    }
+    return {'lat': p.lat, 'lng': p.lng};
   }
 
   String? _required(String? v, String msg) =>
@@ -76,6 +106,8 @@ class _ProfileTabState extends State<ProfileTab> {
       'phone': _phone.text.trim(),
       'city': _city.text.trim(),
       'address': _address.text.trim(),
+      'lat': _coords?['lat'] ?? FieldValue.delete(),
+      'lng': _coords?['lng'] ?? FieldValue.delete(),
     };
 
     setState(() => _saving = true);
@@ -165,6 +197,12 @@ class _ProfileTabState extends State<ProfileTab> {
                   : '11 digits starting with 03',
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Pick location on map'),
+              onPressed: _pickLocation,
+            ),
+            const SizedBox(height: 16),
             AppTextField(
               controller: _city,
               label: 'City',
@@ -188,6 +226,16 @@ class _ProfileTabState extends State<ProfileTab> {
             const Text('Settings',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.location_on_outlined),
+              title: const Text('My location'),
+              subtitle: const Text('Pick on map and save'),
+              onTap: () async {
+                await _pickLocation();
+                if (mounted && _picked != null) await _saveProfile();
+              },
+            ),
             // dark mode switch: ValueListenableBuilder redraws it when the value changes
             ValueListenableBuilder<ThemeMode>(
               valueListenable: ThemeController.mode,
